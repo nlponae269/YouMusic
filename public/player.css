@@ -1,0 +1,61 @@
+/* Полноэкранный плеер ВС Музыки, адаптированный для supMUSIC. */
+.p-track { text-align: left; }
+#full { background: #100b19; color: white; }
+.full-bg { background-position: center; background-size: cover; filter: blur(72px) saturate(1.6) brightness(.65); }
+.fp-in {
+  position: relative; height: 100%; max-width: 520px; margin: auto;
+  display: grid; grid-template-rows: auto minmax(100px, 1fr) auto; gap: 16px;
+  padding: max(10px, env(safe-area-inset-top)) 20px calc(18px + var(--safe)); overflow: auto;
+}
+.fp-top { display: grid; grid-template-columns: 44px 1fr 44px; gap: 4px; align-items: center; }
+.fp-top > .ib { background: #ffffff16; border-radius: 50%; }
+.fp-tabs { justify-self: center; display: flex; padding: 4px; border-radius: 99px; background: #ffffff20; }
+.fp-tabs button { padding: 8px clamp(8px, 3vw, 14px); border-radius: 99px; font-size: 14px; font-weight: 700; }
+.fp-tabs button[aria-pressed=true] { color: #130a22; background: white; }
+.fp-main { display: grid; place-items: center; min-height: 0; min-width: 0; container-type: size; }
+.fp-main .full-art { width: min(100%, 42vh); width: min(100cqw, 100cqh); max-width: none; }
+.fp-main .lyrics, .fp-queue { width: 100%; height: 100%; min-height: 0; display: block; overflow-y: auto; }
+#full [hidden] { display: none !important; }
+.fp-side { display: grid; gap: 12px; min-width: 0; }
+.fp-side .fm-text b { font-size: clamp(24px, 4vw, 34px); line-height: 1.15; }
+.fp-wave { position: relative; height: 38px; }
+.fp-wave canvas, #fpSeek { position: absolute; inset: 0; width: 100%; height: 100%; }
+#fpSeek { opacity: 0; margin: 0; }
+.fp-wave:focus-within { outline: 2px solid white; border-radius: 6px; }
+.fp-times { display: flex; justify-content: space-between; margin-top: -12px; font-size: 13px; font-variant-numeric: tabular-nums; color: #fffc; }
+.fp-side .play.lg { background: white; color: #130a22; }
+.fp-side .ib.on { color: var(--accent); }
+.fq-h { margin: 14px 8px 6px; font-size: 13px; color: #fffb; }
+.fq-row { display: flex; align-items: center; }
+.fq-item { display: flex; flex: 1; min-width: 0; gap: 12px; align-items: center; padding: 8px; border-radius: 14px; text-align: left; }
+.fq-item:hover, .fq-item[aria-current=true] { background: #ffffff21; }
+.fq-art { width: 44px; height: 44px; flex: none; border-radius: 10px; overflow: hidden; --ph: 20px; }
+.fq-art img { width: 100%; height: 100%; object-fit: cover; }
+.fq-meta { min-width: 0; }
+.fq-meta b, .fq-meta small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fq-meta small { color: #fffb; }
+#fpSettings { color: white; background: #221c2c; border: 1px solid #fff3; border-radius: 24px; width: min(94vw, 420px); padding: 18px; max-height: 90%; }
+#fpSettings::backdrop { background: #100b19aa; }
+.fp-heading, #fpSettings label, .fp-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.fp-heading h2 { font-size: 19px; margin: 0; }
+#fpSettings label { margin: 16px 0; }
+#fpSettings select, #fpVol { width: 52%; }
+#fpCard { width: auto; accent-color: var(--accent); }
+.fp-actions .pill { flex: 1; height: 42px; }
+@media (min-width: 821px) and (min-aspect-ratio: 5/4) {
+  .fp-in { max-width: 1120px; padding: 24px 40px; grid-template-columns: minmax(0, 1.1fr) minmax(320px, .9fr); grid-template-rows: auto minmax(0,1fr); column-gap: 56px; }
+  .fp-top { grid-column: 1/-1; }
+  .fp-side { align-self: center; gap: 18px; }
+}
+@media (max-height: 620px) {
+  .fp-in, .fp-side { gap: 8px; }
+  .fp-side .play.lg { width: 52px; height: 52px; }
+  .fp-times { margin-top: -4px; }
+}
+.full-cover img, #fpVinyl { display: block; width: 100%; height: 100%; object-fit: cover; }
+#fpSettings input[type=checkbox] { width: auto; accent-color: var(--accent); }
+.fp-eq { padding-block: 10px; border-block: 1px solid #fff2; }
+.fp-eq summary { cursor: pointer; }
+#eqBands input { width: 62%; }
+#fpSettings #eqBands label { font-size: 13px; margin: 10px 0; }
+@media (max-height:720px) { .fp-side .wave-by { display: grid; padding: 6px; } }

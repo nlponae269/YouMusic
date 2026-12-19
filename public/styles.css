@@ -127,35 +127,24 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .p-right{display:flex;align-items:center;gap:10px;justify-content:flex-end;color:var(--dim)}
 .p-right input{width:110px}
 
-/* полноэкранный плеер (раскладка как в Яндекс Музыке) */
+/* полноэкранный плеер */
 .full{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:hidden;overflow:clip;animation:up .25s ease}
 .full[hidden]{display:none}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 .full-bg{position:absolute;inset:-20%;filter:blur(80px) saturate(1.4);opacity:.7;transition:background .4s}
 .full-bg::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.18)}
-.full-in{position:relative;height:100%;max-width:460px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 22px calc(16px + var(--safe));display:flex;flex-direction:column;gap:14px}
-.full-top{display:flex;align-items:center;justify-content:space-between;color:rgba(255,255,255,.85);font-weight:600;font-size:15px}
-.full-body{flex:1;min-height:0;display:flex;flex-direction:column}
-.full-left{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
 .full-art{position:relative;width:100%;max-width:46vh;aspect-ratio:1;margin:0 auto;flex-shrink:0}
 .full-cover{width:100%;height:100%;border-radius:22px;--ph:120px;box-shadow:0 24px 70px rgba(0,0,0,.45);overflow:hidden;background:var(--s2)}
 .full-meta{display:flex;align-items:center;gap:14px}
-.fm-cover{width:58px;height:58px;border-radius:50%;overflow:hidden;flex-shrink:0;--ph:24px;background:var(--s2)}
-.fm-cover img,.fm-cover .ph{width:100%;height:100%;object-fit:cover}
 .fm-text{flex:1;min-width:0}
 .fm-text b{display:block;font-size:22px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fm-text span{color:rgba(255,255,255,.6);display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.full .seek{display:grid;grid-template-columns:auto auto;grid-template-areas:"bar bar" "cur dur";gap:6px 0;font-size:13px;color:rgba(255,255,255,.6)}
-.full .seek input{grid-area:bar}.full .seek .js-dur{justify-self:end}
 .full-btns{display:flex;align-items:center;justify-content:space-between}
 .full-btns .ib{color:#fff}
 .full .play.lg{width:76px;height:76px;background:var(--accent);color:#111}
 .full .play.lg .i{width:32px;height:32px}
-.full-pills{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:14px}
 .pill{height:54px;border-radius:999px;display:grid;place-items:center;background:rgba(255,255,255,.12);color:#fff;border:2px solid transparent;transition:.2s}
 .pill.on{color:var(--accent)}
-#lyBtn.on{background:transparent;border-color:#fff;color:#fff}
-#lyBtn:disabled{opacity:.35}
 .wave-by{display:grid;justify-items:center;gap:2px;padding:12px;border-radius:22px;color:#fff;
   background:linear-gradient(110deg,rgba(255,255,255,.16),rgba(255,255,255,.05) 45%,rgba(255,255,255,.2));}
 .wave-by small{opacity:.75;font-size:14px}
@@ -222,9 +211,6 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .lyrics::-webkit-scrollbar{display:none}
 /* отступы сверху и снизу — внутри прокрутки, чтобы блок с текстом мог сжиматься */
 .lyrics::before{content:"";display:block;height:28vh}.lyrics::after{content:"";display:block;height:45vh}
-.show-ly .lyrics{display:block}
-.show-ly .full-art,.show-ly .full-meta,.show-ly .wave-by{display:none}
-.show-ly .full-left{flex:none;order:2}
 .ly{margin:0 0 26px;font-size:34px;font-weight:900;line-height:1.1;letter-spacing:-.03em;color:#fff;text-align:center;opacity:.25;cursor:pointer;
   transition:opacity .7s ease,filter .7s ease,transform .7s cubic-bezier(.22,1,.36,1);transform:scale(.95);will-change:opacity,transform}
 .ly[data-d="0"]{opacity:1;transform:none}
@@ -245,14 +231,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;bac
 .ly-note{color:rgba(255,255,255,.7);padding:6px 0;text-align:center;font-weight:600}
 
 @media(min-width:821px){
-  .full-in{max-width:1100px;padding:28px 44px 32px}
-  .full-body{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:64px;align-items:center}
-  .full-left{justify-content:center}
-  .lyrics{display:block;height:calc(100vh - 140px);flex:none}
   .ly{font-size:40px;text-align:left;transform-origin:left}.ly.plain{font-size:22px}
-  .show-ly .full-art,.show-ly .full-meta{display:block}.show-ly .full-meta{display:flex}
-  #lyBtn,.ly-card,.ly-exp{display:none!important}
-  .full.ly-on .full-cover{visibility:visible}
 }
 
 /* ---- статусы, значки, формы ---- */

@@ -1,6 +1,7 @@
 package io.github.nlponae269.youmusic
 
 import android.animation.ValueAnimator
+import android.app.AlertDialog
 import android.app.Activity
 import android.app.DownloadManager
 import android.content.Intent
@@ -20,10 +21,7 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 
-/**
- * Плеер на весь экран в раскладке Яндекс Музыки: на месте обложки — карточка с текущей строкой
- * текста (крупно, заглавными), ↗ — текст на весь экран; ниже название, прогресс, кнопки.
- */
+/** Полноэкранный плеер с видами «Трек», «Текст» и «Очередь». */
 class PlayerActivity : Activity(), Player.Listener {
     private fun dp(v: Int) = Ui.dp(this, v)
     private val ease = PathInterpolator(.22f, 1f, .36f, 1f)
@@ -55,7 +53,12 @@ class PlayerActivity : Activity(), Player.Listener {
     private var lyricsFor: String? = null
     private var active = -2
     private var cardMode = true
-    private var fullMode = false
+    private enum class Panel(val label: String) { TRACK("Трек"), LYRICS("Текст"), QUEUE("Очередь") }
+    private var panel = Panel.TRACK
+    private val fullMode get() = panel == Panel.LYRICS
+    private lateinit var queueScroll: ScrollView
+    private lateinit var queueList: LinearLayout
+    private val tabs = mutableMapOf<Panel, TextView>()
     private var touched = 0L
     private var scrollAnim: ValueAnimator? = null
     private var liked = false
@@ -67,7 +70,7 @@ class PlayerActivity : Activity(), Player.Listener {
         Player.init(this)
         // система могла выгрузить приложение: без трека этот экран не нужен
         if (Player.current == null) { startActivity(Intent(this, MainActivity::class.java)); finish(); return }
-        cardMode = getSharedPreferences("supmusic", MODE_PRIVATE).getBoolean("lyr_card", true)
+        cardMode = getSharedPreferences("supmusic", MODE_PRIVATE).getBoolean("lyr_card", false)
         root = FrameLayout(this)
         bg = View(this)
         root.addView(bg, FrameLayout.LayoutParams(-1, -1))
@@ -75,11 +78,25 @@ class PlayerActivity : Activity(), Player.Listener {
         root.addView(col, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
 
-        // верх: свернуть — «Сейчас играет» — скачать
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         top.addView(iconBtn("down") { finish() }, Ui.lp(dp(40), dp(40)))
-        top.addView(Ui.text(this, "Сейчас играет", 15f, Color.argb(220, 255, 255, 255), bold = true).apply { gravity = Gravity.CENTER }, Ui.lp(0, -2, 1f))
-        top.addView(iconBtn("download") { download() }, Ui.lp(dp(40), dp(40)))
+        val segments = LinearLayout(this).apply { gravity = Gravity.CENTER }
+        for (page in Panel.values()) {
+            val tab = Ui.text(this, page.label, 14f, bold = true).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(8), 0, dp(8), 0)
+                setOnClickListener { selectPanel(page) }
+            }
+            tabs[page] = tab
+            segments.addView(tab, Ui.lp(-2, dp(40)))
+        }
+        top.addView(segments, Ui.lp(0, -2, 1f))
+        val more = Ui.text(this, "•••", 17f, bold = true).apply {
+            gravity = Gravity.CENTER
+            contentDescription = "Настройки плеера"
+            setOnClickListener { openSettings() }
+        }
+        top.addView(more, Ui.lp(dp(40), dp(40)))
         col.addView(top)
 
         // обложка и карточка с текстом
@@ -103,6 +120,10 @@ class PlayerActivity : Activity(), Player.Listener {
         fullScroll.addView(fullList)
         fullScroll.setOnTouchListener { _, e -> if (e.action == MotionEvent.ACTION_DOWN || e.action == MotionEvent.ACTION_MOVE) { touched = System.currentTimeMillis(); scrollAnim?.cancel() }; false }
         col.addView(fullScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        queueList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        queueScroll = ScrollView(this).apply { addView(queueList) }
+        col.addView(queueScroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         // название и исполнитель
         meta = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -194,10 +215,14 @@ class PlayerActivity : Activity(), Player.Listener {
         bg.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(Color.HSVToColor(floatArrayOf(h, .55f, .42f)), Color.HSVToColor(floatArrayOf((h + 40) % 360, .6f, .2f)), Ui.BG))
         coverBox.removeAllViews()
-        art.post { coverBox.addView(Ui.cover(this, t, art.width, Ui.dpf(this, 22f)), FrameLayout.LayoutParams(-1, -1)) }
+        art.post {
+            if (Player.current?.id == t.id) coverBox.addView(
+                Ui.cover(this, t, art.width, Ui.dpf(this, 22f)), FrameLayout.LayoutParams(-1, -1)
+            )
+        }
         metaCover.removeAllViews()
         metaCover.addView(Ui.cover(this, t, dp(56), 0f, circle = true), FrameLayout.LayoutParams(-1, -1))
-        renderModes(); onState()
+        renderLyrics(); onState()
         if (lyricsFor != t.id) loadLyrics(t)
     }
 
@@ -253,9 +278,10 @@ class PlayerActivity : Activity(), Player.Listener {
         Bg.run({ Api.all().filter { it.playable } }, { pool ->
             val same = pool.filter { it.artist == t.artist && it.id != t.id }.shuffled()
             val rest = pool.filter { it.artist != t.artist }.shuffled()
+            if (Player.current?.id != t.id) return@run
             Player.shuffle = false
             Player.setQueue(listOf(t) + same + rest, t)
-            renderModes()
+            renderLyrics()
             Ui.toast(this, "Моя волна по треку «${t.title}»")
         })
     }
@@ -296,17 +322,24 @@ class PlayerActivity : Activity(), Player.Listener {
                 setOnClickListener { if (synced) { Player.seek(lines[i].time); touched = 0 } }
             }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(if (synced) 22 else 8) })
         }
+        if (lines.isEmpty()) fullList.addView(lineView("Текста для этого трека пока нет", 18f, false, true))
         if (!synced) cardList.addView(lineView(lines.joinToString("\n") { it.text }, 18f, false, false))
         fullList.addView(View(this), LinearLayout.LayoutParams(-1, resources.displayMetrics.heightPixels / 2))
     }
 
     private fun renderLyrics() {
         val has = lines.isNotEmpty()
-        if (!has) fullMode = false
+        tabs.forEach { (page, tab) ->
+            tab.isSelected = page == panel
+            tab.background = if (tab.isSelected) Ui.round(Color.WHITE, dp(20).toFloat()) else null
+            tab.setTextColor(if (tab.isSelected) Color.BLACK else Color.WHITE)
+        }
+        queueScroll.visibility = if (panel == Panel.QUEUE) View.VISIBLE else View.GONE
+        if (panel == Panel.QUEUE) renderQueue()
         card.visibility = if (has && cardMode && !fullMode) View.VISIBLE else View.GONE
         coverBox.visibility = if (card.visibility == View.VISIBLE) View.INVISIBLE else View.VISIBLE
         fullScroll.visibility = if (fullMode) View.VISIBLE else View.GONE
-        art.visibility = if (fullMode) View.GONE else View.VISIBLE
+        art.visibility = if (panel != Panel.TRACK) View.GONE else View.VISIBLE
         meta.visibility = if (fullMode) View.GONE else View.VISIBLE
         waveBtn.visibility = if (fullMode) View.GONE else View.VISIBLE
         renderModes()
@@ -321,15 +354,47 @@ class PlayerActivity : Activity(), Player.Listener {
         }
     }
 
-    private fun setFull(on: Boolean) {
-        if (lines.isEmpty()) return
-        fullMode = on; touched = 0
+    private fun setFull(on: Boolean) = selectPanel(if (on) Panel.LYRICS else Panel.TRACK)
+
+    private fun selectPanel(page: Panel) {
+        panel = page
+        touched = 0
         renderLyrics()
         fullScroll.post { sync(true) }
     }
 
+    private fun renderQueue() {
+        queueList.removeAllViews()
+        val queue = Player.queue
+        queue.forEachIndexed { i, t ->
+            val row = Ui.text(this, "${t.title}\n${t.artist}", 16f, bold = i == Player.index, lines = 2).apply {
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                if (i == Player.index) background = Ui.round(Color.argb(42, 255, 255, 255), dp(14).toFloat())
+                setOnClickListener {
+                    if (i == Player.index) Player.toggle() else Player.play(queue, i)
+                }
+            }
+            queueList.addView(row)
+        }
+    }
+
+    private fun openSettings() {
+        AlertDialog.Builder(this).setTitle("Настройки плеера")
+            .setItems(arrayOf("Скорость · ${Player.speed}×", "Таймер сна · ${Player.sleepLabel}")) { _, i ->
+                if (i == 0) {
+                    val speeds = listOf(.5f, .75f, 1f, 1.25f, 1.5f, 2f)
+                    AlertDialog.Builder(this).setTitle("Скорость")
+                        .setItems(speeds.map { "${it}×" }.toTypedArray()) { _, n -> Player.changeSpeed(speeds[n]) }.show()
+                } else {
+                    val minutes = listOf(0, -1, 5, 15, 30, 45, 60, 90)
+                    AlertDialog.Builder(this).setTitle("Таймер сна")
+                        .setItems(minutes.map { Player.timerLabel(it) }.toTypedArray()) { _, n -> Player.setTimer(minutes[n]) }.show()
+                }
+            }.show()
+    }
+
     @Deprecated("Activity API")
-    override fun onBackPressed() { if (fullMode) setFull(false) else super.onBackPressed() }
+    override fun onBackPressed() { if (panel != Panel.TRACK) selectPanel(Panel.TRACK) else super.onBackPressed() }
 
     private fun sync(force: Boolean = false) {
         if (!synced || lines.isEmpty()) return

@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#0d0d0f">
 <link rel="icon" href="icon.svg">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="player.css?v=1">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -55,10 +56,10 @@
 
 <div class="player" id="player">
   <div class="p-line"><i id="pLine"></i></div>
-  <div class="p-track js-open">
-    <div class="pc js-cover"></div>
-    <div class="p-meta"><b class="js-title">Ничего не играет</b><span class="js-artist">Выбери трек или включи «Мою волну»</span></div>
-  </div>
+  <button class="p-track js-open" aria-label="Открыть плеер" aria-haspopup="dialog">
+    <span class="pc js-cover"></span>
+    <span class="p-meta"><b class="js-title">Ничего не играет</b><span class="js-artist">Выбери трек или включи «Мою волну»</span></span>
+  </button>
   <button class="ib js-like p-like" data-act="like" aria-label="Нравится"><svg class="i"><use href="#i-heart"/></svg></button>
   <div class="p-center">
     <div class="p-btns">
@@ -68,9 +69,9 @@
       <button class="ib" data-act="next" aria-label="Вперёд"><svg class="i"><use href="#i-next"/></svg></button>
       <button class="ib hide-m js-repeat" data-act="repeat" aria-label="Повтор"><svg class="i"><use href="#i-repeat"/></svg></button>
     </div>
-    <div class="seek hide-m"><span class="js-cur">0:00</span><input class="js-seek" type="range" min="0" max="1000" value="0"><span class="js-dur">0:00</span></div>
+    <div class="seek hide-m"><span class="js-cur">0:00</span><input aria-label="Перемотка" class="js-seek" type="range" min="0" max="1000" value="0"><span class="js-dur">0:00</span></div>
   </div>
-  <div class="p-right"><svg class="i"><use href="#i-vol"/></svg><input type="range" id="pVol" min="0" max="100" value="80"></div>
+  <div class="p-right"><svg class="i"><use href="#i-vol"/></svg><input type="range" aria-label="Громкость" id="pVol" min="0" max="100" value="80"></div>
 </div>
 
 <nav class="tabbar">
@@ -81,41 +82,58 @@
   <a href="#/upload" data-nav="upload"><svg class="i"><use href="#i-up"/></svg><span>Загрузить</span></a>
 </nav>
 
-<div class="full" id="full" hidden>
-  <div class="full-bg js-bg"></div>
-  <div class="full-in">
-    <div class="full-top"><button class="ib" id="fullClose" aria-label="Свернуть"><svg class="i"><use href="#i-down"/></svg></button><span>Сейчас играет</span>
-      <button class="ib" id="dlBtn" aria-label="Скачать трек"><svg class="i"><use href="#i-dl"/></svg></button></div>
-    <div class="full-body">
-      <div class="full-left">
-        <div class="full-art">
-          <div class="full-cover js-cover"></div>
-          <!-- карточка с текущей строкой на месте обложки, как в Яндекс Музыке -->
-          <div class="ly-card" id="lyCard" hidden>
-            <button class="ib ly-exp" id="lyExp" aria-label="Текст на весь экран"><svg class="i"><use href="#i-expand"/></svg></button>
-            <div class="ly-card-t" id="lyCardT"></div>
-          </div>
-        </div>
-        <div class="full-meta"><div class="fm-cover js-cover"></div><div class="fm-text"><b class="js-title"></b><span class="js-artist"></span><a class="fm-src js-src" target="_blank" rel="noopener" hidden></a></div>
-          <button class="ib" id="shareBtn" aria-label="Поделиться"><svg class="i"><use href="#i-share"/></svg></button></div>
-        <div class="seek"><span class="js-cur">0:00</span><input class="js-seek" type="range" min="0" max="1000" value="0"><span class="js-dur">0:00</span></div>
-        <div class="full-btns">
-          <button class="ib" id="dlBtn2" aria-label="Скачать"><svg class="i"><use href="#i-dl"/></svg></button>
-          <button class="ib big" data-act="prev" aria-label="Назад"><svg class="i"><use href="#i-prev"/></svg></button>
-          <button class="play lg js-play" data-act="play" aria-label="Играть"><svg class="i"><use href="#i-play"/></svg></button>
-          <button class="ib big" data-act="next" aria-label="Вперёд"><svg class="i"><use href="#i-next"/></svg></button>
-          <button class="ib js-like" data-act="like" aria-label="Нравится"><svg class="i"><use href="#i-heart"/></svg></button>
-        </div>
-        <div class="full-pills">
-          <button class="pill js-repeat" data-act="repeat" aria-label="Повтор"><svg class="i"><use href="#i-repeat"/></svg></button>
-          <button class="pill" id="lyBtn" aria-label="Текст песни"><svg class="i"><use href="#i-lyrics"/></svg></button>
-          <button class="pill js-shuffle" data-act="shuffle" aria-label="Перемешать"><svg class="i"><use href="#i-shuffle"/></svg></button>
-        </div>
-        <button class="wave-by" id="waveBy"><small>Моя волна по треку</small><b><svg class="i"><use href="#i-play"/></svg><span class="js-title"></span></b></button>
+<div class="full" id="full" role="dialog" aria-label="Плеер" hidden>
+  <div class="full-bg js-bg" aria-hidden="true"></div>
+  <div class="fp-in">
+    <div class="fp-top">
+      <button class="ib" id="fullClose" aria-label="Свернуть"><svg class="i"><use href="#i-down"/></svg></button>
+      <div class="fp-tabs" role="group" aria-label="Вид плеера">
+        <button data-panel="track" aria-pressed="true">Трек</button>
+        <button data-panel="lyrics" aria-pressed="false">Текст</button>
+        <button data-panel="queue" aria-pressed="false">Очередь</button>
       </div>
-      <div class="lyrics" id="lyrics"></div>
+      <button class="ib" id="fpMore" aria-label="Настройки плеера">•••</button>
+    </div>
+    <div class="fp-main">
+      <div class="full-art" id="fpTrack">
+        <div class="full-cover js-cover"></div>
+        <div class="ly-card" id="lyCard" hidden>
+          <button class="ib ly-exp" id="lyExp" aria-label="Развернуть текст"><svg class="i"><use href="#i-expand"/></svg></button>
+          <div class="ly-card-t" id="lyCardT"></div>
+        </div>
+      </div>
+      <canvas id="fpVinyl" aria-label="Визуализатор Винил" hidden></canvas>
+      <div class="lyrics" id="lyrics" hidden></div>
+      <div class="fp-queue" id="fpQueue" hidden></div>
+    </div>
+    <div class="fp-side">
+      <div class="full-meta"><div class="fm-text"><b class="js-title"></b><span class="js-artist"></span><a class="fm-src js-src" target="_blank" rel="noopener" hidden></a></div>
+        <button class="ib js-like" data-act="like" aria-label="Нравится"><svg class="i"><use href="#i-heart"/></svg></button></div>
+      <div class="fp-wave"><canvas aria-hidden="true"></canvas><input id="fpSeek" class="js-seek" type="range" min="0" max="1000" value="0" aria-label="Перемотка"></div>
+      <div class="fp-times"><span class="js-cur">0:00</span><span class="js-dur">0:00</span></div>
+      <div class="full-btns">
+        <button class="ib js-shuffle" data-act="shuffle" aria-label="Перемешать"><svg class="i"><use href="#i-shuffle"/></svg></button>
+        <button class="ib big" data-act="prev" aria-label="Назад"><svg class="i"><use href="#i-prev"/></svg></button>
+        <button class="play lg js-play" data-act="play" aria-label="Играть"><svg class="i"><use href="#i-play"/></svg></button>
+        <button class="ib big" data-act="next" aria-label="Вперёд"><svg class="i"><use href="#i-next"/></svg></button>
+        <button class="ib js-repeat" data-act="repeat" aria-label="Повтор"><svg class="i"><use href="#i-repeat"/></svg></button>
+      </div>
+      <button class="wave-by" id="waveBy"><small>Моя волна по треку</small><b><svg class="i"><use href="#i-play"/></svg><span class="js-title"></span></b></button>
     </div>
   </div>
+  <dialog id="fpSettings" aria-labelledby="fpSettingsTitle">
+    <div class="fp-heading"><h2 id="fpSettingsTitle">Настройки плеера</h2><button class="ib" id="fpDone" aria-label="Закрыть настройки">✕</button></div>
+    <label>Скорость<select id="fpRate"><option>0.5</option><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
+    <label>Таймер сна<select id="fpSleep"><option value="0">Выключен</option><option value="end">До конца трека</option><option value="5">5 минут</option><option value="15">15 минут</option><option value="30">30 минут</option><option value="45">45 минут</option><option value="60">60 минут</option><option value="90">90 минут</option></select></label>
+    <label>Громкость<input type="range" id="fpVol" min="0" max="100" value="80"></label>
+    <label>Визуализатор «Винил»<input type="checkbox" id="fpViz"></label>
+    <details class="fp-eq"><summary>Эквалайзер</summary>
+      <label>Профиль<select id="eqPreset"></select></label>
+      <div id="eqBands"></div>
+    </details>
+    <label>Карточка текста на обложке<input type="checkbox" id="fpCard"></label>
+    <div class="fp-actions"><button class="pill" id="dlBtn">Скачать</button><button class="pill" id="shareBtn">Поделиться</button></div>
+  </dialog>
 </div>
 
 <div id="modal" class="modal" hidden></div>
@@ -124,6 +142,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.115.0/dist/umd/supabase.js"></script>
 <script>if("serviceWorker"in navigator)navigator.serviceWorker.getRegistrations().then(r=>r.forEach(x=>x.update()))</script>
 <script src="config.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/sound.js?v=1"></script>
+<script src="js/waveform.js?v=1"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>
