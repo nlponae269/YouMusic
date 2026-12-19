@@ -47,6 +47,51 @@ object Player {
         private set
 
     fun init(context: Context) { app = context.applicationContext }
+    private var appliedSpeed = 1f
+    var speed = 1f
+        private set
+    private var sleepMinutes = 0
+    private var startWhenPrepared = true
+    val sleepLabel get() = timerLabel(sleepMinutes)
+    fun timerLabel(minutes: Int) = when (minutes) {
+        -1 -> "до конца трека"
+        0 -> "выключен"
+        else -> "$minutes мин"
+    }
+    private val stopForSleep = Runnable {
+        sleepMinutes = 0
+        startWhenPrepared = false
+        pause()
+    }
+
+    fun setTimer(minutes: Int) {
+        main.removeCallbacks(stopForSleep)
+        sleepMinutes = minutes
+        if (minutes > 0) main.postDelayed(stopForSleep, minutes * 60_000L)
+    }
+
+    fun changeSpeed(value: Float) {
+        speed = value
+        mp?.takeIf { playing }?.let { applySpeed(it) }
+        emitState()
+    }
+
+    private fun applySpeed(p: MediaPlayer) {
+        if (appliedSpeed == speed) return
+        try {
+            p.playbackParams = p.playbackParams.setSpeed(speed)
+            appliedSpeed = speed
+        } catch (_: IllegalArgumentException) {
+            speed = appliedSpeed
+            Ui.toast(app, "Эта скорость недоступна на устройстве")
+        }
+    }
+
+    private fun startPlaying(p: MediaPlayer) {
+        if (!requestFocus()) return
+        applySpeed(p)
+        p.start()
+    }
     fun listen(l: Listener) { listeners += l }
     fun unlisten(l: Listener) { listeners -= l }
     private fun emitTrack() = listeners.toList().forEach { it.onTrack() }
@@ -67,11 +112,13 @@ object Player {
 
     private fun load() {
         val t = current ?: return
+        startWhenPrepared = true
         mp?.release()
         prepared = false
         cover = null
         emitTrack(); emitState()
         val player = MediaPlayer()
+        appliedSpeed = 1f
         mp = player
         // экран погас — музыка всё равно играет
         player.setWakeMode(app, android.os.PowerManager.PARTIAL_WAKE_LOCK)
@@ -80,7 +127,7 @@ object Player {
         player.setOnPreparedListener {
             if (mp !== it) return@setOnPreparedListener
             prepared = true
-            if (requestFocus()) it.start()
+            if (startWhenPrepared) startPlaying(it)
             emitState()
         }
         player.setOnCompletionListener { if (mp === it) next(auto = true) }
@@ -99,7 +146,7 @@ object Player {
     fun toggle() {
         val p = mp ?: return
         if (!prepared) return
-        if (p.isPlaying) p.pause() else if (requestFocus()) p.start()
+        if (p.isPlaying) p.pause() else startPlaying(p)
         emitState()
     }
 
@@ -109,6 +156,7 @@ object Player {
 
     fun next(auto: Boolean = false) {
         if (queue.isEmpty()) return
+        if (auto && sleepMinutes == -1) { setTimer(0); emitState(); return }
         if (auto && repeat == 2) { seek(0.0); mp?.start(); return }
         var i = if (shuffle && queue.size > 1) { var j: Int; do { j = (queue.indices).random() } while (j == index); j } else index + 1
         if (i >= queue.size) {
@@ -243,7 +291,7 @@ class PlayerService : Service(), Player.Listener {
         session.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY_PAUSE or PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
                 PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO)
-            .setState(if (Player.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, (Player.position * 1000).toLong(), 1f)
+            .setState(if (Player.playing) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, (Player.position * 1000).toLong(), if (Player.playing) Player.speed else 0f)
             .build())
         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(ID, build())
         // на паузе разрешаем системе убрать уведомление смахиванием
